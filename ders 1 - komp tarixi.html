@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kompüter Dərsi</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #040d1e;
+  --bg2: #071530;
+  --card: rgba(6, 20, 50, 0.85);
+  --border: rgba(80,180,255,0.14);
+  --cyan: #38bdf8;
+  --purple: #c084fc;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --red: #f87171;
+  --text: #edf3ff;
+  --muted: #9ab5d4;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html {
+  overflow: hidden;
+  scrollbar-width: none; /* Firefox */
+}
+html::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Exo 2', sans-serif;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: fixed;
+  top: 0; left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas#space { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ─── LAYOUT ─── */
+.app {
+  position: relative; z-index:1;
+  width: 100vw;
+  max-width: 1140px;
+  height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px;
+  padding: 12px 16px;
+  /* Counteract any visual centre-of-mass shift from the nav dots */
+  transform: translateX(0);
+}
+
+/* ─── SLIDE WRAPPER ─── */
+.slide-wrap {
+  width: 100%;
+  max-width: min(1120px, 98vw);
+  height: min(580px, 82vh);
+  background: rgba(4,14,38,0.88);
+  backdrop-filter: blur(20px);
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  box-shadow: 0 0 60px rgba(30,90,180,0.25), 0 0 120px rgba(10,40,100,0.4);
+  z-index: 2;
+  flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 28px 32px 24px 32px;
+}
+
+/* ─── SLIDE ─── */
+.slide {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+.slide.active {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeIn 0.35s ease;
+}
+.slide.exit { display: none; }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* scrollbar */
+.slide::-webkit-scrollbar { width:4px; }
+.slide::-webkit-scrollbar-track { background: transparent; }
+.slide::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius:2px; }
+
+/* ─── TITLES ─── */
+.slide-label {
+  font-family:'Orbitron',sans-serif;
+  font-size:.6rem; letter-spacing:3px; text-transform:uppercase;
+  color: var(--muted); margin-bottom:-8px;
+}
+.slide-title {
+  font-family:'Orbitron',sans-serif;
+  font-size: clamp(1.1rem,2.5vw,1.55rem);
+  color: #fff;
+  line-height:1.2;
+  text-shadow: 0 0 30px rgba(56,189,248,0.35);
+}
+.slide-title span.accent { color: var(--cyan); }
+
+/* ─── CARDS ─── */
+.card {
+  background: rgba(56,189,248,0.08);
+  border: 1px solid rgba(56,189,248,0.15);
+  border-radius: 12px; padding:14px 18px;
+}
+.card.purple { background:rgba(192,132,252,0.05); border-color:rgba(192,132,252,0.18); }
+.card.gold   { background:rgba(251,191,36,0.05);  border-color:rgba(251,191,36,0.18); }
+.card.green  { background:rgba(52,211,153,0.05);  border-color:rgba(52,211,153,0.18); }
+.card.red    { background:rgba(248,113,113,0.05); border-color:rgba(248,113,113,0.18); }
+
+.card-title {
+  font-weight:700; font-size:.92rem; color:#fff; margin-bottom:5px;
+}
+.card-title .tag {
+  display:inline-block; font-size:.62rem; font-family:'Orbitron',sans-serif;
+  padding:2px 8px; border-radius:20px; margin-left:8px; letter-spacing:1px;
+  background:rgba(56,189,248,0.15); color:var(--cyan);
+}
+.card-title .tag.purple { background:rgba(192,132,252,0.15); color:var(--purple); }
+
+p { font-size:.9rem; color:var(--text); line-height:1.6; }
+.muted { color: var(--muted); font-size:.85rem; }
+
+/* ─── FUN FACT ─── */
+.fun-fact {
+  background:rgba(251,191,36,.07); border-left:3px solid var(--gold);
+  border-radius: 0 10px 10px 0; padding:10px 14px;
+}
+.fun-fact .ff-label { font-size:.62rem; font-weight:700; color:var(--gold); letter-spacing:2px; text-transform:uppercase; margin-bottom:3px; }
+.fun-fact p { font-size:.83rem; }
+
+/* ─── SLIDE 1: ETYMOLOGY ─── */
+.etym-block {
+  display:flex; flex-direction:column; align-items:center; gap:10px; margin:8px 0;
+}
+.word-big {
+  font-family:'Orbitron',sans-serif; font-size:clamp(1.6rem,4vw,2.4rem);
+  font-weight:900; color:#fff; letter-spacing:5px;
+  text-shadow: 0 0 40px rgba(56,189,248,.4);
+}
+.word-split { display:flex; align-items:center; gap:10px; }
+.part {
+  font-family:'Orbitron',sans-serif; font-size:clamp(1.1rem,2.5vw,1.6rem);
+  font-weight:900; padding:8px 18px; border-radius:10px;
+}
+.part.compute { color:var(--cyan); background:rgba(56,189,248,.1); border:1px solid rgba(56,189,248,.3); }
+.part.er      { color:var(--purple); background:rgba(192,132,252,.1); border:1px solid rgba(192,132,252,.3); }
+.plus { color:var(--muted); font-size:1.4rem; font-weight:300; }
+.part-labels  { display:flex; gap:60px; font-size:.78rem; color:var(--muted); text-align:center; }
+.part-labels .l1 { width:140px; }
+.part-labels .l2 { width:80px; }
+
+/* ─── SLIDE 2: HISTORY ─── */
+.timeline { display:flex; flex-direction:column; gap:10px; }
+.tl-item {
+  display:flex; align-items:flex-start; gap:14px;
+  opacity:0; transform:translateX(-24px);
+  transition: opacity .5s ease, transform .5s ease;
+}
+.tl-item.vis { opacity:1; transform:translateX(0); }
+.tl-icon { font-size:1.7rem; min-width:42px; text-align:center; line-height:1; margin-top:2px; }
+.tl-body { flex:1; }
+.tl-era  { font-family:'Orbitron',sans-serif; font-size:.58rem; letter-spacing:2px; color:var(--cyan); text-transform:uppercase; }
+.tl-name { font-weight:700; font-size:.95rem; color:#fff; }
+.tl-desc { font-size:.8rem; color:var(--muted); margin-top:1px; }
+.img-chip {
+  display:inline-block; margin-top:4px;
+  background:rgba(255,255,255,.04); border:1px dashed rgba(255,255,255,.18);
+  border-radius:5px; padding:2px 9px; font-size:.67rem; color:var(--muted);
+  cursor:pointer; transition: all .2s;
+}
+.img-chip:hover { background:rgba(56,189,248,.1); border-color:var(--cyan); color:var(--cyan); }
+
+/* ─── SLIDE 3: SW / HW ─── */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.big-icon { font-size:2.4rem; text-align:center; margin-bottom:4px; }
+.feat-list { list-style:none; display:flex; flex-direction:column; gap:5px; margin-top:8px; }
+.feat-list li { font-size:.83rem; color:var(--text); padding-left:14px; position:relative; }
+.feat-list li::before { content:'▸'; position:absolute; left:0; color:var(--cyan); }
+.feat-list.purple li::before { color:var(--purple); }
+
+/* ─── SLIDE 4: OS ─── */
+.os-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.os-card {
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07);
+  border-radius:12px; padding:12px 7px; text-align:center;
+  display:flex; flex-direction:column; gap:4px;
+  transition: border-color .2s, background .2s;
+}
+.os-card:hover { background:rgba(56,189,248,.06); border-color:rgba(56,189,248,.25); }
+.os-icon { font-size:2rem; }
+.os-img {
+  width:100%; height:60px; object-fit:cover; border-radius:7px;
+  border:1px solid rgba(255,255,255,.07);
+}
+.os-name { font-weight:700; font-size:.82rem; color:#fff; }
+.os-desc { font-size:.68rem; color:var(--muted); }
+.tl-img {
+  display:block; margin-top:6px;
+  width:100%; max-width:260px; height:72px; object-fit:cover;
+  border-radius:8px; border:1px solid rgba(255,255,255,.1);
+  opacity:.85; transition: opacity .2s;
+}
+.tl-img:hover { opacity:1; }
+
+/* ─── SLIDE 5: PERIPHERALS ─── */
+.io-section { display:flex; flex-direction:column; gap:8px; }
+.io-header { display:flex; align-items:center; gap:10px; margin-bottom:2px; }
+.io-badge {
+  font-family:'Orbitron',sans-serif; font-size:.58rem; letter-spacing:2px;
+  padding:3px 10px; border-radius:20px; font-weight:700;
+}
+.io-badge.in  { background:rgba(56,189,248,.15);  color:var(--cyan); }
+.io-badge.out { background:rgba(192,132,252,.15); color:var(--purple); }
+.io-header span.io-title { font-weight:700; font-size:.9rem; color:#fff; }
+.io-grid { display:flex; flex-wrap:wrap; gap:8px; }
+.io-item {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07);
+  border-radius:8px; padding:7px 12px; font-size:.82rem; color:var(--text);
+  transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease;
+  cursor:default;
+}
+.io-item:hover {
+  transform: translateY(-4px);
+  background: rgba(56,189,248,.08);
+  border-color: rgba(56,189,248,.3);
+  box-shadow: 0 6px 18px rgba(56,189,248,.15);
+}
+.io-section:last-of-type .io-item:hover {
+  background: rgba(192,132,252,.08);
+  border-color: rgba(192,132,252,.3);
+  box-shadow: 0 6px 18px rgba(192,132,252,.15);
+}
+.io-item .e { font-size:1.1rem; }
+
+/* ─── SLIDE 6 & 7: CANVAS ANIMATION WRAPPERS ─── */
+.canvas-anim-wrap {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:1; min-height:0;
+}
+.canvas-box {
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
+  border-radius:12px; padding:10px 12px;
+  display:flex; flex-direction:column; gap:6px;
+}
+.canvas-box-title {
+  font-family:'Orbitron',sans-serif; font-size:.58rem; letter-spacing:2px;
+  text-transform:uppercase; color:var(--muted); border-bottom:1px solid rgba(255,255,255,.07); padding-bottom:6px;
+}
+.canvas-box-title.new { color:var(--green); }
+.canvas-box canvas { width:100%; border-radius:8px; display:block; }
+.canvas-box .step-list { font-size:.75rem; color:var(--muted); line-height:1.7; }
+.wifi-canvas-wrap {
+  background:rgba(255,255,255,.02); border:1px solid rgba(255,255,255,.07);
+  border-radius:14px; padding:12px; flex:1; min-height:0;
+  display:flex; flex-direction:column; gap:8px;
+}
+.wifi-canvas-wrap canvas { width:100%; border-radius:8px; display:block; flex:1; }
+.anim-pause-btn {
+  align-self:flex-end;
+  background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.25);
+  color:var(--cyan); padding:5px 16px; border-radius:50px;
+  font-family:'Orbitron',sans-serif; font-size:.55rem; letter-spacing:1px;
+  cursor:pointer; transition:all .2s;
+}
+.anim-pause-btn:hover { background:rgba(56,189,248,.18); }
+
+/* ─── SLIDE 8: USB ─── */
+.usb-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.usb-card {
+  background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07);
+  border-radius:12px; padding:12px 8px; text-align:center;
+  display:flex; flex-direction:column; gap:4px; align-items:center;
+  transition: border-color .2s, background .2s;
+}
+.usb-card:hover { background:rgba(56,189,248,.06); border-color:rgba(56,189,248,.25); }
+.usb-name { font-family:'Orbitron',sans-serif; font-size:.58rem; color:var(--cyan); letter-spacing:1px; }
+.usb-icon { font-size:1.6rem; }
+.usb-fact { font-size:.7rem; color:var(--muted); line-height:1.4; }
+
+/* ─── NAV ─── */
+.nav-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: min(1120px, 98vw);
+}
+.nav-left  { display:flex; justify-content:flex-start; }
+.nav-mid   { display:flex; align-items:center; gap:10px; }
+.nav-right { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+.nav-btn {
+  background:rgba(56,189,248,.08); border:1px solid rgba(56,189,248,.25);
+  color:var(--cyan); padding:9px 26px; border-radius:50px;
+  font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:1.5px;
+  cursor:pointer; transition: all .2s; white-space:nowrap;
+}
+.nav-btn:hover:not(:disabled) { background:rgba(56,189,248,.18); box-shadow:0 0 20px rgba(56,189,248,.25); }
+.nav-btn:disabled { opacity:.25; cursor:not-allowed; }
+.nav-counter {
+  font-family:'Orbitron',sans-serif; font-size:.7rem; color:var(--muted);
+  min-width:56px; text-align:center;
+}
+.dots { display:flex; gap:7px; align-items:center; }
+.dot {
+  width:7px; height:7px; border-radius:50%;
+  background:rgba(255,255,255,.15); cursor:pointer;
+  transition: all .3s;
+}
+.dot.on { background:var(--cyan); box-shadow:0 0 8px var(--cyan); transform:scale(1.2); }
+
+/* Horizontal separator */
+hr.dim { border:none; border-top:1px solid rgba(255,255,255,.06); margin:2px 0; }
+</style>
+</head>
+<body>
+
+<canvas id="space"></canvas>
+
+<div class="app">
+  <div class="slide-wrap">
+
+    <!-- ══════════════════ SLIDE 1: ETYMOLOGY ══════════════════ -->
+    <div class="slide active" id="s0">
+      <div class="slide-label">Slayd 1</div>
+      <div class="slide-title">"<span class="accent">Kompüter</span>" sözü haradan gəlir?</div>
+
+      <div class="etym-block">
+        <div class="word-big">COMPUTER</div>
+        <div class="word-split">
+          <div class="part compute">COMPUTE</div>
+          <div class="plus">+</div>
+          <div class="part er">-ER</div>
+        </div>
+        <div class="part-labels">
+          <div class="l1">Hesablamaq<br><span style="color:#38bdf855;font-size:.7em">(latın: computare)</span></div>
+          <div class="l2">Edən<br><span style="color:#c084fc55;font-size:.7em">(şəxs/şey)</span></div>
+        </div>
+      </div>
+
+      <hr class="dim">
+
+      <div class="card">
+        <p>Əvvəllər <strong style="color:var(--cyan)">kompüter</strong> insanlara deyilirdi — böyük hesablamaları əl ilə edən <em>riyaziyyatçılara</em>. Sonralar bu adı maşınlar aldı.</p>
+      </div>
+
+      <div class="card purple">
+        <p>Azərbaycan dilindəki <strong style="color:var(--purple)">kompüter</strong> sözü ingilis <em>"computer"</em> sözündən götürülmüşdür. Bəzən <strong>EHM</strong> (Elektron Hesablama Maşını) da deyilir.</p>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">🌟 Maraqlı fakt</div>
+        <p>Dünyada ilk peşəkar "kompüterlər" — hesablamaları aparan qadınlar idi. NASA-da onlara <em>"human computers"</em> (insan-kompüterlər) deyirdilər!</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 2: HISTORY ══════════════════ -->
+    <div class="slide" id="s1">
+      <div class="slide-label">Slayd 2</div>
+      <div class="slide-title">Kompüterlərin <span class="accent">Tarixi</span></div>
+
+      <div class="timeline" id="timeline">
+        <div class="tl-item" id="tl0">
+          <div class="tl-icon">🧮</div>
+          <div class="tl-body">
+            <div class="tl-era">~2400 il əvvəl</div>
+            <div class="tl-name">Abakus</div>
+            <div class="tl-desc">İnsanların ilk "hesablama aləti". Muncuqlarla sadə əməliyyatlar aparılırdı.</div>
+            <img class="tl-img" src="https://www.ikea.com/de/de/images/products/underhalla-abakus-bunt__0976294_pe813136_s5.jpg?f=s" alt="Abakus">
+          </div>
+        </div>
+        <div class="tl-item" id="tl1">
+          <div class="tl-icon">⚙️</div>
+          <div class="tl-body">
+            <div class="tl-era">1820-ci illər</div>
+            <div class="tl-name">Babbage-in Maşını</div>
+            <div class="tl-desc">Charles Babbage mexaniki hesablama maşını dizayn etdi — müasir kompüterin sələfi sayılır.</div>
+            <img class="tl-img" src="https://images.immediate.co.uk/production/volatile/sites/7/2022/06/GettyImages-90739744-f3108b5-e1654873964900.jpg" alt="Babbage Difference Engine">
+          </div>
+        </div>
+        <div class="tl-item" id="tl2">
+          <div class="tl-icon">🏭</div>
+          <div class="tl-body">
+            <div class="tl-era">1940-cı illər</div>
+            <div class="tl-name">Nəhəng Kompüterlər</div>
+            <div class="tl-desc">ENIAC və Colossus kimi maşınlar bütöv otaqları doldururdu — çəkisi onlarla ton!</div>
+            <img class="tl-img" src="https://technical.ly/wp-content/uploads/2011/02/eniac4.jpg" alt="ENIAC">
+          </div>
+        </div>
+        <div class="tl-item" id="tl3">
+          <div class="tl-icon">💡</div>
+          <div class="tl-body">
+            <div class="tl-era">1950–60-cı illər</div>
+            <div class="tl-name">Tranzistor Dövrü</div>
+            <div class="tl-desc">Böyük vakuum borular kiçik tranzistorlarla əvəz olundu. Kompüterlər kiçildi!</div>
+            <img class="tl-img" src="https://upload.wikimedia.org/wikipedia/commons/b/b5/TRADIC_computer.jpg" alt="Tranzistorlu kompüter">
+          </div>
+        </div>
+        <div class="tl-item" id="tl4">
+          <div class="tl-icon">🖥️</div>
+          <div class="tl-body">
+            <div class="tl-era">1975–1985-ci illər</div>
+            <div class="tl-name">Şəxsi Kompüter (PC)</div>
+            <div class="tl-desc">Apple II, IBM PC — kompüterlər adi evlərə girdi. Hər kəs üçün kompüter!</div>
+            <img class="tl-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmihifcwVr7iy7IMHJzpSVh7fWDSPzcDFnNA&s" alt="Şəxsi Kompüter">
+          </div>
+        </div>
+        <div class="tl-item" id="tl5">
+          <div class="tl-icon">💻</div>
+          <div class="tl-body">
+            <div class="tl-era">1990-cı illər</div>
+            <div class="tl-name">Noutbuklar</div>
+            <div class="tl-desc">Kompüterlər çantaya girdi. İstənilən yerdə işləmək mümkün oldu.</div>
+            <img class="tl-img" src="https://i.ytimg.com/vi/UsMRBIh3WSo/maxresdefault.jpg" alt="İlk noutbuklar">
+          </div>
+        </div>
+        <div class="tl-item" id="tl6">
+          <div class="tl-icon">📱</div>
+          <div class="tl-body">
+            <div class="tl-era">2007–bu gün</div>
+            <div class="tl-name">Smartfonlar</div>
+            <div class="tl-desc">Cib kompüterləri! Telefon artıq 1969-cu il Ay ekspedisiyasındakı kompüterdən çox güclüdür.</div>
+            <img class="tl-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWzSeovHTwjLaAGJPxlrWRAc4ambPIVt4rNg&s" alt="Smartfonlar">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 3: SW / HW ══════════════════ -->
+    <div class="slide" id="s2">
+      <div class="slide-label">Slayd 3</div>
+      <div class="slide-title"><span class="accent">Software</span> və <span style="color:var(--purple)">Hardware</span></div>
+
+      <div class="two-col">
+        <div class="card" style="display:flex;flex-direction:column;">
+          <div class="big-icon">💾</div>
+          <div class="card-title">Software <span class="tag">Proqram</span></div>
+          <p style="font-size:.83rem">Kompüterə <strong>nə edəcəyini</strong> söyləyən göstərişlər toplusu. Görmək olmaz, ancaq işləyir.</p>
+          <ul class="feat-list" style="margin-top:10px">
+            <li>Əməliyyat sistemi (Windows, macOS)</li>
+            <li>Brauzerlər (Chrome, Firefox)</li>
+            <li>Oyunlar, tətbiqlər</li>
+            <li>Sürücülər (drivers)</li>
+          </ul>
+        </div>
+        <div class="card purple" style="display:flex;flex-direction:column;">
+          <div class="big-icon">🔩</div>
+          <div class="card-title">Hardware <span class="tag purple">Aparat</span></div>
+          <p style="font-size:.83rem">Kompüterin <strong>fiziki hissələri</strong>. Əlinlə tuta biləcəyin hər şey hardware-dir.</p>
+          <ul class="feat-list purple" style="margin-top:10px">
+            <li>Prosessor (CPU) — "beyin"</li>
+            <li>RAM — qısamüddətli yaddaş</li>
+            <li>SSD / HDD — uzunmüddətli yaddaş</li>
+            <li>Anakart, ekran, klaviatura...</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">💡 Analogy</div>
+        <p><strong style="color:var(--cyan)">Hardware</strong> = kitabın fiziki kağızları.<br><strong style="color:var(--purple)">Software</strong> = həmin kağızlardakı hekayə. Kağız olmadan hekayəni oxuya bilməzsən!</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 4: OS ══════════════════ -->
+    <div class="slide" id="s3">
+      <div class="slide-label">Slayd 4</div>
+      <div class="slide-title">Əməliyyat Sistemi <span class="accent">(OS)</span></div>
+
+      <div class="card">
+        <p>Əməliyyat sistemi kompüterin <strong style="color:var(--cyan)">ən vacib software</strong>-idir. O, hardware ilə digər proqramlar arasında <em>körpü</em> rolunu oynayır — sən düymələrə bassın, OS qalan işi görür.</p>
+      </div>
+
+      <div class="os-grid">
+        <div class="os-card">
+          <img class="os-img" src="https://i.extremetech.com/imagery/content-types/06qGOwJjwoz14p7qn6MRc40/hero-image.fit_lim.v1759849852.jpg" alt="Windows">
+          <div class="os-name">Windows</div>
+          <div class="os-desc">Microsoft. PC-lərdə ən çox yayılmış OS.</div>
+        </div>
+        <div class="os-card">
+          <img class="os-img" src="https://cdn.prod.website-files.com/616e938268c8f0a92cb2b540/625f42f9a5b67065750cac7a_4kKVcjrUXISRaITwHZvEZn_YgcQVMdN5nO2dFfKaCWl4TnktInKnK7NfQnw_OWMOOLkHNhpY4rSVqSbXYnSugVtpa_D6eV8huIQPZ_xaf4RAgDalPEMuDX67o8YtydcaYnWNl7_-.png" alt="macOS">
+          <div class="os-name">macOS</div>
+          <div class="os-desc">Apple. Mac kompüterlərinin sistemi.</div>
+        </div>
+        <div class="os-card">
+          <img class="os-img" src="https://i.ytimg.com/vi/F4zWDg_SeGk/hq720.jpg?sqp=-oaymwE7CK4FEIIDSFryq4qpAy0IARUAAAAAGAElAADIQj0AgKJD8AEB-AH-CYAC0AWKAgwIABABGH8gEyhRMA8=&rs=AOn4CLD15zrha73wUwtCHjqAm-DYPqzB9w" alt="Linux">
+          <div class="os-name">Linux</div>
+          <div class="os-desc">Açıq mənbəli. Proqramçıların sevimli seçimi.</div>
+        </div>
+        <div class="os-card" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;gap:4px;align-items:start">
+          <img class="os-img" style="height:52px" src="https://upload.wikimedia.org/wikipedia/commons/7/75/Android_14_Go_Home_Screen.png" alt="Android">
+          <img class="os-img" style="height:52px" src="https://wmstatic.global.ssl.fastly.net/ml/7190625-f-7675ee45-debf-456b-9da9-42c7f56a18bd.png?width=424&height=918" alt="iOS">
+          <div class="os-name" style="grid-column:1/-1;font-size:.78rem">Android / iOS</div>
+          <div class="os-desc" style="grid-column:1/-1">Smartfonlar üçün əməliyyat sistemləri.</div>
+        </div>
+      </div>
+
+      <div class="card green">
+        <div class="card-title">OS nə edir?</div>
+        <p style="font-size:.83rem">Faylları idarə edir • Proqramları işə salır • İstifadəçi girişini (klaviatura, siçan) emal edir • Yaddaşı bölüşdürür • Ekrana şəkil çəkir</p>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">🌟 Maraqlı fakt</div>
+        <p>Dünyanın internet serverlərinin <strong style="color:var(--green)">~96%</strong>-i Linux-da işləyir. Google, Amazon, Netflix — hamısı Linux!</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 5: PERIPHERALS ══════════════════ -->
+    <div class="slide" id="s4">
+      <div class="slide-label">Slayd 5</div>
+      <div class="slide-title">Periferiya <span class="accent">Qurğuları</span></div>
+
+      <div class="card" style="margin-bottom:2px">
+        <p>Kompüterlə <strong style="color:var(--cyan)">əlaqə quran</strong> xarici cihazlara <em>periferiya qurğuları</em> deyilir. İki növü var:</p>
+      </div>
+
+      <div class="io-section">
+        <div class="io-header">
+          <span class="io-badge in">INPUT</span>
+          <span class="io-title">Daxiletmə — kompüterə məlumat göndərir</span>
+        </div>
+        <div class="io-grid">
+          <div class="io-item"><span class="e">⌨️</span> Klaviatura</div>
+          <div class="io-item"><span class="e">🖱️</span> Siçan</div>
+          <div class="io-item"><span class="e">🎤</span> Mikrofon</div>
+          <div class="io-item"><span class="e">📷</span> Kamera</div>
+          <div class="io-item"><span class="e">🖊️</span> Qrafik planşet</div>
+          <div class="io-item"><span class="e">🎮</span> Oyun çubuğu</div>
+          <div class="io-item"><span class="e">📡</span> Skaner</div>
+          <div class="io-item"><span class="e">👆</span> Toxunma ekranı</div>
+        </div>
+      </div>
+
+      <div class="io-section">
+        <div class="io-header">
+          <span class="io-badge out">OUTPUT</span>
+          <span class="io-title">Çıxarma — kompüter bizə məlumat göndərir</span>
+        </div>
+        <div class="io-grid">
+          <div class="io-item"><span class="e">🖥️</span> Monitor</div>
+          <div class="io-item"><span class="e">🖨️</span> Printer</div>
+          <div class="io-item"><span class="e">🔊</span> Dinamik</div>
+          <div class="io-item"><span class="e">🎧</span> Qulaqlıq</div>
+          <div class="io-item"><span class="e">📽️</span> Proyektor</div>
+          <div class="io-item"><span class="e">💡</span> LED göstəricilər</div>
+        </div>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">💡 Bəs toxunma ekranı?</div>
+        <p>Toxunma ekranı həm <strong style="color:var(--cyan)">input</strong>, həm də <strong style="color:var(--purple)">output</strong> qurğusudur — buna <em>I/O qurğusu</em> deyilir!</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 6: SCAN ANIMATION ══════════════════ -->
+    <div class="slide" id="s5">
+      <div class="slide-label">Slayd 6 — Animasiya</div>
+      <div class="slide-title">Sənədi PC-yə <span class="accent">necə göndəririk?</span></div>
+
+      <div class="canvas-anim-wrap">
+        <div class="canvas-box">
+          <div class="canvas-box-title">⏮ Köhnə üsul — Skaner ilə</div>
+          <canvas id="canvasScanner" width="640" height="360"></canvas>
+          <div class="step-list">❶ Sənədi skanerin üzərinə qoy<br>❷ Düyməyə bas — işıq şüası oxuyur<br>❸ USB kabel ilə kompüterə gedir 🐢</div>
+        </div>
+        <div class="canvas-box">
+          <div class="canvas-box-title new">🆕 Yeni üsul — Telefon + WiFi</div>
+          <canvas id="canvasPhone" width="640" height="360"></canvas>
+          <div class="step-list">❶ Telefonu kağızın üzünə tut<br>❷ Klik! Skan hazırdır ✅<br>❸ WiFi ilə laptopa göndərilir 🚀</div>
+        </div>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">🔑 Əsas fərq</div>
+        <p>Köhnə üsulda fiziki <strong style="color:var(--cyan)">kabel</strong> lazımdır. Yeni üsulda məlumat <strong style="color:var(--green)">simsiz</strong> havadan keçir!</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 7: WIFI ══════════════════ -->
+    <div class="slide" id="s6">
+      <div class="slide-label">Slayd 7</div>
+      <div class="slide-title"><span class="accent">WiFi</span> necə işləyir?</div>
+
+      <div class="card">
+        <p>WiFi — məlumatı <strong style="color:var(--cyan)">radio dalğaları</strong> ilə simsiz göndərən texnologiyadır. Eynilə radio yayımı kimi — amma çox daha sürətli!</p>
+      </div>
+
+      <div class="wifi-canvas-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-family:'Orbitron',sans-serif;font-size:.55rem;letter-spacing:2px;color:var(--muted)">Kompüter → Router → Radio Dalğaları → Telefon</span>
+          <button class="anim-pause-btn" id="wifiPauseBtn" onclick="toggleWifi()">⏸ Dayandır</button>
+        </div>
+        <canvas id="canvasWifi" width="1200" height="340"></canvas>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Necə işləyir?</div>
+          <ul class="feat-list" style="margin-top:6px">
+            <li>Router internet məlumatını alır</li>
+            <li>Radio dalğasına çevirir</li>
+            <li>Dalğa havadan yayılır (~50m)</li>
+            <li>Cihazın WiFi kartı tutub emal edir</li>
+          </ul>
+        </div>
+        <div class="card gold">
+          <div class="card-title">WiFi haqqında</div>
+          <ul class="feat-list" style="margin-top:6px">
+            <li>2.4 GHz → daha geniş ərazi</li>
+            <li>5 GHz → daha sürətli, daha qısa</li>
+            <li>Divarlar siqnalı zəiflədir</li>
+            <li>Şifrə olmadan hamı bağlana bilər!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════ SLIDE 8: USB ══════════════════ -->
+    <div class="slide" id="s7">
+      <div class="slide-label">Slayd 8</div>
+      <div class="slide-title">USB <span class="accent">Növləri</span></div>
+
+      <div class="card" style="margin-bottom:4px">
+        <p><strong style="color:var(--cyan)">USB</strong> (Universal Serial Bus) — cihazları kompüterə bağlamaq üçün standart bir üsuldur. Növü çox olsa da, hamısı eyni işi görür.</p>
+      </div>
+
+      <div class="usb-grid">
+        <div class="usb-card">
+          <div class="usb-name">USB-A</div>
+          <div class="usb-icon">🔌</div>
+          <div class="usb-fact">Ən tanış növ. Yalnız bir tərəfi düzdür — tərsinə girmir 😄</div>
+        </div>
+        <div class="usb-card">
+          <div class="usb-name">USB-B</div>
+          <div class="usb-icon">🖨️</div>
+          <div class="usb-fact">Printer, skaner kimi böyük cihazlarda istifadə olunur. Kvadrat formadadır.</div>
+        </div>
+        <div class="usb-card" style="border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.07)">
+          <div class="usb-name" style="color:var(--gold)">USB-C ⭐</div>
+          <div class="usb-icon">🔄</div>
+          <div class="usb-fact">Hər iki tərəfdən girə bilir! Oval forma. Yeni telefon, noutbuklarda.</div>
+        </div>
+        <div class="usb-card">
+          <div class="usb-name">Mini USB</div>
+          <div class="usb-icon">📷</div>
+          <div class="usb-fact">Köhnə kameralar və MP3 pleerlərdə istifadə olunurdu.</div>
+        </div>
+        <div class="usb-card">
+          <div class="usb-name">Micro USB</div>
+          <div class="usb-icon">📱</div>
+          <div class="usb-fact">Mini-dən kiçik. Uzun müddət Android telefonlarda standart idi.</div>
+        </div>
+      </div>
+
+      <div class="fun-fact">
+        <div class="ff-label">🌟 Maraqlı faktlar</div>
+        <p>• USB standartını <strong style="color:var(--cyan)">7 şirkət birlikdə</strong> yaratdı (Intel, Microsoft, IBM və s.)<br>• İlk görüş rəsmi olaraq <em>"Plugfest"</em> adlanırdı!<br>• USB-C artıq laptoplarda şarj üçün Avropa standartıdır 🇪🇺</p>
+      </div>
+    </div>
+
+  </div><!-- /slide-wrap -->
+
+  <!-- NAVIGATION -->
+  <div class="nav-bar">
+    <div class="nav-left">
+      <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>◀ GERİ</button>
+    </div>
+    <div class="nav-mid">
+      <div class="dots" id="dotsEl"></div>
+      <span class="nav-counter" id="counter">1 / 8</span>
+    </div>
+    <div class="nav-right">
+      <button class="nav-btn" id="nextBtn" onclick="navigate(1)">İRƏLİ ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── STAR CANVAS ─── */
+(function(){
+  const canvas = document.getElementById('space');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [];
+
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function initStars(){
+    stars = [];
+    for(let i = 0; i < 220; i++){
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + 0.2,
+        a: Math.random(),
+        twinkleSpeed: Math.random() * 0.005 + 0.002,
+        twinkleOffset: Math.random() * Math.PI * 2,
+        // gentle drift parameters — very small amplitude
+        driftAmpX: Math.random() * 0.4 + 0.1,   // max ~0.5px horizontal
+        driftAmpY: Math.random() * 0.3 + 0.1,   // max ~0.4px vertical
+        driftFreqX: Math.random() * 0.012 + 0.004,
+        driftFreqY: Math.random() * 0.010 + 0.003,
+        driftPhaseX: Math.random() * Math.PI * 2,
+        driftPhaseY: Math.random() * Math.PI * 2,
+      });
+    }
+    // A few brighter accent stars
+    for(let i = 0; i < 8; i++){
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 1.8 + Math.random() * 0.8,
+        a: 0.9,
+        twinkleSpeed: 0.004,
+        twinkleOffset: Math.random() * Math.PI * 2,
+        driftAmpX: 0.3,
+        driftAmpY: 0.25,
+        driftFreqX: 0.006,
+        driftFreqY: 0.005,
+        driftPhaseX: Math.random() * Math.PI * 2,
+        driftPhaseY: Math.random() * Math.PI * 2,
+        bright: true
+      });
+    }
+  }
+
+  // Shooting stars
+  let shooters = [];
+  function spawnShooter(){
+    shooters.push({
+      x: Math.random() * W * 0.6,
+      y: Math.random() * H * 0.5,
+      vx: 3.5 + Math.random() * 4,
+      vy: 1.2 + Math.random() * 2,
+      len: 60 + Math.random() * 80,
+      life: 1.0,
+      decay: 0.022 + Math.random() * 0.018
+    });
+  }
+  let shooterTimer = 0;
+
+  let t = 0;
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+
+    // Animated nebula blobs
+    const nx1 = W * (0.18 + 0.04 * Math.sin(t * 0.08));
+    const ny1 = H * (0.28 + 0.04 * Math.cos(t * 0.06));
+    const grad1 = ctx.createRadialGradient(nx1, ny1, 0, nx1, ny1, W * .36);
+    grad1.addColorStop(0, 'rgba(20,50,130,0.20)');
+    grad1.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad1; ctx.fillRect(0, 0, W, H);
+
+    const nx2 = W * (0.78 + 0.05 * Math.cos(t * 0.05));
+    const ny2 = H * (0.68 + 0.04 * Math.sin(t * 0.07));
+    const grad2 = ctx.createRadialGradient(nx2, ny2, 0, nx2, ny2, W * .28);
+    grad2.addColorStop(0, 'rgba(70,15,110,0.13)');
+    grad2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad2; ctx.fillRect(0, 0, W, H);
+
+    const nx3 = W * (0.5 + 0.06 * Math.sin(t * 0.04 + 1));
+    const ny3 = H * (0.5 + 0.05 * Math.cos(t * 0.055 + 2));
+    const grad3 = ctx.createRadialGradient(nx3, ny3, 0, nx3, ny3, W * .22);
+    grad3.addColorStop(0, 'rgba(0,60,90,0.10)');
+    grad3.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad3; ctx.fillRect(0, 0, W, H);
+
+    t += 0.016;
+
+    // Stars with gentle individual drift
+    stars.forEach(s => {
+      const twinkle = 0.35 + 0.65 * (Math.sin(t * s.twinkleSpeed * 360 + s.twinkleOffset) * 0.5 + 0.5);
+      // Very subtle independent drift — each star moves slightly on its own path
+      const dx = Math.sin(t * s.driftFreqX * 60 + s.driftPhaseX) * s.driftAmpX;
+      const dy = Math.cos(t * s.driftFreqY * 60 + s.driftPhaseY) * s.driftAmpY;
+
+      ctx.beginPath();
+      ctx.arc(s.x + dx, s.y + dy, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = s.bright
+        ? `rgba(200,230,255,${s.a * twinkle})`
+        : `rgba(180,210,255,${s.a * twinkle})`;
+      ctx.fill();
+
+      // Tiny glow on bright stars
+      if(s.bright && twinkle > 0.7){
+        ctx.beginPath();
+        ctx.arc(s.x + dx, s.y + dy, s.r * 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(160,210,255,${(twinkle - 0.7) * 0.18})`;
+        ctx.fill();
+      }
+    });
+
+    // Shooting stars
+    shooterTimer++;
+    if(shooterTimer > 280 + Math.random() * 200){ shooterTimer = 0; spawnShooter(); }
+    shooters = shooters.filter(s => s.life > 0.02);
+    shooters.forEach(s => {
+      s.x += s.vx; s.y += s.vy; s.life -= s.decay;
+      const tail = ctx.createLinearGradient(s.x - s.vx * s.len / s.vx, s.y - s.vy * s.len / s.vx, s.x, s.y);
+      tail.addColorStop(0, 'rgba(255,255,255,0)');
+      tail.addColorStop(1, `rgba(220,240,255,${s.life * 0.85})`);
+      ctx.beginPath();
+      ctx.moveTo(s.x - s.vx * (s.len / s.vx), s.y - s.vy * (s.len / s.vx));
+      ctx.lineTo(s.x, s.y);
+      ctx.strokeStyle = tail; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${s.life * 0.9})`; ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  resize(); initStars(); draw();
+  window.addEventListener('resize', () => { resize(); initStars(); });
+})();
+
+/* ─── SLIDE SYSTEM ─── */
+const TOTAL = 8;
+let current = 0;
+
+const dotsEl = document.getElementById('dotsEl');
+for(let i = 0; i < TOTAL; i++){
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' on' : '');
+  d.onclick = () => { cosmicDotClick(); goTo(i); };
+  dotsEl.appendChild(d);
+}
+
+/* ─── COSMIC SOUND ENGINE (reduced volume) ─── */
+const _ac = new (window.AudioContext || window.webkitAudioContext)();
+
+function cosmicClick(dir) {
+  const now = _ac.currentTime;
+  const base = dir >= 0 ? 440 : 280;
+
+  // Master gain node to control overall volume — reduced to ~40% of original
+  const master = _ac.createGain();
+  master.gain.setValueAtTime(0.4, now);
+  master.connect(_ac.destination);
+
+  // Oscillator 1: main tone sweep
+  const o1 = _ac.createOscillator();
+  const g1 = _ac.createGain();
+  o1.type = 'sine';
+  o1.frequency.setValueAtTime(base * 0.5, now);
+  o1.frequency.exponentialRampToValueAtTime(base * 2.2, now + 0.12);
+  o1.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.28);
+  g1.gain.setValueAtTime(0, now);
+  g1.gain.linearRampToValueAtTime(0.22, now + 0.02);
+  g1.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+  o1.connect(g1); g1.connect(master);
+  o1.start(now); o1.stop(now + 0.35);
+
+  // Oscillator 2: shimmer layer
+  const o2 = _ac.createOscillator();
+  const g2 = _ac.createGain();
+  o2.type = 'triangle';
+  o2.frequency.setValueAtTime(base * 3.1, now);
+  o2.frequency.exponentialRampToValueAtTime(base * 5.5, now + 0.18);
+  g2.gain.setValueAtTime(0, now);
+  g2.gain.linearRampToValueAtTime(0.09, now + 0.04);
+  g2.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+  o2.connect(g2); g2.connect(master);
+  o2.start(now); o2.stop(now + 0.25);
+
+  // Noise burst: space static crackle
+  const bufLen = _ac.sampleRate * 0.06;
+  const buf = _ac.createBuffer(1, bufLen, _ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i = 0; i < bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufLen, 3);
+  const noise = _ac.createBufferSource();
+  const ngain = _ac.createGain();
+  const nfilt = _ac.createBiquadFilter();
+  nfilt.type = 'bandpass';
+  nfilt.frequency.value = dir >= 0 ? 3200 : 1800;
+  nfilt.Q.value = 1.2;
+  noise.buffer = buf;
+  ngain.gain.setValueAtTime(0.15, now);
+  ngain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  noise.connect(nfilt); nfilt.connect(ngain); ngain.connect(master);
+  noise.start(now);
+}
+
+function cosmicDotClick() {
+  const now = _ac.currentTime;
+  const master = _ac.createGain();
+  master.gain.setValueAtTime(0.4, now);
+  master.connect(_ac.destination);
+
+  const o = _ac.createOscillator();
+  const g = _ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(880, now);
+  o.frequency.exponentialRampToValueAtTime(1760, now + 0.08);
+  g.gain.setValueAtTime(0.14, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  o.connect(g); g.connect(master);
+  o.start(now); o.stop(now + 0.2);
+}
+
+function resumeAudio() {
+  if(_ac.state === 'suspended') _ac.resume();
+}
+document.addEventListener('click', resumeAudio, { once: true });
+document.addEventListener('keydown', resumeAudio, { once: true });
+
+function goTo(n){
+  const prev = document.getElementById('s' + current);
+  prev.classList.remove('active');
+  const dir = n >= current ? 1 : -1;
+  current = n;
+  // Scroll wrapper back to top before showing new slide
+  const wrap = document.querySelector('.slide-wrap');
+  if(wrap) wrap.scrollTop = 0;
+  const next = document.getElementById('s' + current);
+  next.classList.add('active');
+
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === current));
+  document.getElementById('counter').textContent = (current + 1) + ' / ' + TOTAL;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === TOTAL - 1;
+
+  onSlideEnter(current);
+  cosmicClick(dir);
+}
+
+function navigate(dir){
+  const n = current + dir;
+  if(n < 0 || n >= TOTAL) return;
+  goTo(n);
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'ArrowRight' || e.key === ' ') navigate(1);
+  if(e.key === 'ArrowLeft') navigate(-1);
+});
+
+/* ─── SLIDE-SPECIFIC ANIMATIONS ─── */
+function onSlideEnter(idx){
+  if(idx === 1) animateTimeline();
+}
+
+function animateTimeline(){
+  document.querySelectorAll('.tl-item').forEach(el => el.classList.remove('vis'));
+  document.querySelectorAll('.tl-item').forEach((el, i) => {
+    setTimeout(() => el.classList.add('vis'), 300 + i * 280);
+  });
+}
+</script>
+
+<script>
+// ═══════════════════════════ CANVAS ANIMATIONS ═══════════════════════════
+(function() {
+  'use strict';
+  var cS,xS, cP,xP, T=0, scanPaused=false;
+
+  window.toggleScanAnim = function() {
+    scanPaused=!scanPaused;
+    var b=document.querySelector('[onclick="toggleScanAnim()"]');
+    if(b) b.textContent=scanPaused?'▶ Davam et':'⏸ Dayandır';
+  };
+
+  function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  function fillRR(c,x,y,w,h,r,col){c.fillStyle=col;rr(c,x,y,w,h,r);c.fill();}
+  function vGrad(c,x,y,h,c1,c2){var g=c.createLinearGradient(x,y,x,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;}
+  function circ(c,cx,cy,r,col){c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fillStyle=col;c.fill();}
+  function sh(c,col,b,ox,oy){c.shadowColor=col;c.shadowBlur=b;c.shadowOffsetX=ox||0;c.shadowOffsetY=oy||0;}
+  function noSh(c){c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetX=0;c.shadowOffsetY=0;}
+  function ease(t){return t<0.5?2*t*t:-1+(4-2*t)*t;}
+
+  var DUR_S=300;
+  function drawScanner(T) {
+    var W=cS.width,H=cS.height;
+    xS.clearRect(0,0,W,H);
+    xS.fillStyle=vGrad(xS,0,0,H,'#f0ebe0','#e8e0d0');xS.fillRect(0,0,W,H);
+    var deskY=H-60;
+    fillRR(xS,0,deskY,W,60,0,vGrad(xS,0,deskY,60,'#c8a060','#a07840'));
+    [10,22,34].forEach(function(d){xS.strokeStyle='rgba(80,50,20,0.10)';xS.lineWidth=1.2;xS.beginPath();xS.moveTo(0,deskY+d);xS.lineTo(W,deskY+d);xS.stroke();});
+
+    var ph=T%DUR_S,pn=ph/DUR_S;
+    var sx=40,sy=160,sw=340,sh2=100;
+    xS.shadowColor='rgba(0,0,0,0.18)';xS.shadowBlur=18;xS.shadowOffsetX=6;xS.shadowOffsetY=10;
+    fillRR(xS,sx,sy,sw,sh2,18,vGrad(xS,sx,sy,sh2,'#d8d4cc','#bcb8b0'));noSh(xS);
+    fillRR(xS,sx+10,sy+6,sw-20,22,7,'rgba(255,255,255,0.25)');
+    fillRR(xS,sx+16,sy+28,sw-32,sh2-44,9,'rgba(200,225,245,0.5)');
+    var pax=sx+36,pay=sy-16,paw=sw-72,pah=26;
+    xS.shadowColor='rgba(0,0,0,0.12)';xS.shadowBlur=10;xS.shadowOffsetY=5;
+    fillRR(xS,pax,pay,paw,pah,3,'white');noSh(xS);
+    xS.fillStyle='#c0b8b0';
+    [[pax+12,pay+7,120],[pax+12,pay+13,150],[pax+12,pay+19,90]].forEach(function(l){xS.fillRect(l[0],l[1],l[2],3);});
+    var sc=Math.min(1,pn*2.2),bx=sx+16+(sw-32)*ease(sc);
+    var bg2=xS.createLinearGradient(bx-14,0,bx+44,0);
+    bg2.addColorStop(0,'rgba(40,160,255,0)');bg2.addColorStop(0.35,'rgba(100,200,255,0.9)');bg2.addColorStop(0.65,'rgba(160,230,255,0.9)');bg2.addColorStop(1,'rgba(40,160,255,0)');
+    xS.fillStyle=bg2;xS.fillRect(bx-14,sy+28,54,sh2-44);
+    var pg=xS.createLinearGradient(bx-10,0,bx+36,0);
+    pg.addColorStop(0,'rgba(180,230,255,0)');pg.addColorStop(0.5,'rgba(255,255,255,0.65)');pg.addColorStop(1,'rgba(180,230,255,0)');
+    xS.fillStyle=pg;xS.fillRect(bx-10,pay,46,pah);
+    var btnX=sx+sw-36,btnY=sy+sh2-24;
+    circ(xS,btnX,btnY,12,'#1a5a1a');circ(xS,btnX,btnY,8,'#2ecc71');
+    if(pn<0.5){var pu=(pn*6)%1;xS.strokeStyle='rgba(46,204,113,'+(1-pu)*0.55+')';xS.lineWidth=2;xS.beginPath();xS.arc(btnX,btnY,12+pu*14,0,Math.PI*2);xS.stroke();}
+    xS.fillStyle='rgba(0,0,0,0.12)';xS.font='bold 11px Nunito,sans-serif';xS.textAlign='left';xS.fillText('HP SCANJET',sx+sw-100,sy+sh2-12);
+    xS.save();xS.strokeStyle='#5a5050';xS.lineWidth=6;xS.lineCap='round';
+    xS.setLineDash([12,8]);xS.lineDashOffset=-(T*0.55)%40;
+    xS.beginPath();xS.moveTo(sx+sw+4,sy+sh2/2);
+    xS.bezierCurveTo(W-20,sy+sh2/2+16,W-20,deskY-18,W-90,deskY-18);xS.bezierCurveTo(W-140,deskY-18,W-180,deskY-50,W-220,deskY-46);xS.stroke();
+    xS.setLineDash([]);xS.restore();
+    var mx=W-192,my=58,mw=148,mh=118;
+    xS.shadowColor='rgba(0,0,0,0.2)';xS.shadowBlur=24;xS.shadowOffsetX=7;xS.shadowOffsetY=14;
+    fillRR(xS,mx-10,my-6,mw+20,mh+34,18,vGrad(xS,mx,my,mh+34,'#d5d0c8','#b8b4ac'));noSh(xS);
+    fillRR(xS,mx,my,mw,mh,10,'#1a1a1a');
+    var docFade=pn>0.72?Math.min(1,(pn-0.72)/0.12):0;
+    fillRR(xS,mx+5,my+5,mw-10,mh-10,7,vGrad(xS,mx,my+5,mh-10,'#0a1828',pn>0.72?'#0d2244':'#080f18'));
+    xS.fillStyle='rgba(0,0,0,0.05)';for(var sl=my+5;sl<my+mh-5;sl+=5){xS.fillRect(mx+5,sl,mw-10,3);}
+    if(docFade>0){
+      xS.globalAlpha=docFade;fillRR(xS,mx+12,my+12,mw-24,mh-24,5,'white');
+      xS.fillStyle='#c0b8b0';[0,1,2,3,4].forEach(function(i){xS.fillRect(mx+20,my+20+i*14,[70,86,56,76,62][i],3);});
+      circ(xS,mx+mw-24,my+mh-22,15,'#27ae60');
+      xS.strokeStyle='white';xS.lineWidth=3;xS.lineCap='round';
+      xS.beginPath();xS.moveTo(mx+mw-32,my+mh-22);xS.lineTo(mx+mw-24,my+mh-14);xS.lineTo(mx+mw-13,my+mh-33);xS.stroke();
+      xS.globalAlpha=1;
+    } else {
+      if(Math.floor(T/20)%2===0){xS.fillStyle='rgba(80,180,80,0.8)';xS.fillRect(mx+8,my+8,11,18);}
+      xS.fillStyle='#4add4a';xS.font='10px Courier,monospace';xS.textAlign='left';xS.fillText('C:\> _',mx+10,my+34);
+    }
+    fillRR(xS,mx+mw/2-16,my+mh+4,32,16,5,'#aaa');
+    fillRR(xS,mx+mw/2-36,my+mh+20,72,10,5,'#999');
+    var lbls=['❶ Sənədi qoy, düyməyə bas...','❷ İşıq şüası kağızı oxuyur...','❸ Məlumat kabel ilə gedir...','❹ Monitor ekranında göründü! ✅'];
+    xS.fillStyle='rgba(55,42,28,0.85)';xS.font='bold 17px Nunito,sans-serif';xS.textAlign='center';
+    xS.fillText(lbls[pn<0.15?0:pn<0.5?1:pn<0.72?2:3],W/2,H-10);
+  }
+
+  var DUR_P=300;
+  function drawPhone(T) {
+    var W=cP.width,H=cP.height;
+    xP.clearRect(0,0,W,H);
+    xP.fillStyle=vGrad(xP,0,0,H,'#f2eee8','#e8e3da');xP.fillRect(0,0,W,H);
+    var deskY=H-60;
+    fillRR(xP,0,deskY,W,60,0,vGrad(xP,0,deskY,60,'#c8a060','#a07840'));
+    [10,22,34].forEach(function(d){xP.strokeStyle='rgba(80,50,20,0.09)';xP.lineWidth=1.2;xP.beginPath();xP.moveTo(0,deskY+d);xP.lineTo(W,deskY+d);xP.stroke();});
+
+    var ph=T%DUR_P,pn=ph/DUR_P;
+    var scanning=pn<0.35,sending=pn>=0.35&&pn<0.70,arrived=pn>=0.70;
+    var sendProg=sending?(pn-0.35)/0.35:0;
+    var arrProg=arrived?Math.min(1,(pn-0.70)/0.15):0;
+
+    var dx=28,dy=124,dw=148,dh=140;
+    xP.shadowColor='rgba(0,0,0,0.13)';xP.shadowBlur=14;xP.shadowOffsetX=3;xP.shadowOffsetY=7;
+    fillRR(xP,dx,dy,dw,dh,7,'white');noSh(xP);
+    xP.fillStyle='#d0c8c0';
+    [[dx+13,dy+18,100],[dx+13,dy+30,118],[dx+13,dy+42,82],[dx+13,dy+54,110],[dx+13,dy+66,70]].forEach(function(l){xP.fillRect(l[0],l[1],l[2],3);});
+    xP.fillStyle='#b0a898';xP.font='bold 12px Nunito,sans-serif';xP.textAlign='left';xP.fillText('SƏNƏD',dx+13,dy+14);
+
+    var floatY=Math.sin(T*0.025)*7;
+    var px=194,py=40+floatY,pw=96,ph2=166;
+    var gc=scanning?'rgba(0,220,120,0.14)':sending?'rgba(41,128,185,0.17)':'rgba(39,174,96,0.15)';
+    xP.fillStyle=gc;xP.beginPath();xP.ellipse(px+pw/2,py+ph2/2,pw*0.88,ph2*0.54,0,0,Math.PI*2);xP.fill();
+    xP.shadowColor='rgba(0,0,0,0.22)';xP.shadowBlur=24;xP.shadowOffsetX=5;xP.shadowOffsetY=13;
+    fillRR(xP,px,py,pw,ph2,24,vGrad(xP,'',py,ph2,'#303030','#1a1a1a'));noSh(xP);
+    fillRR(xP,px+pw-30,py+13,20,20,7,'#252525');circ(xP,px+pw-20,py+23,7,'#1a1a1a');circ(xP,px+pw-20,py+23,4,'#0a0a0a');circ(xP,px+pw-21,py+22,1.5,'rgba(255,255,255,0.3)');
+    fillRR(xP,px+5,py+7,pw-10,ph2-14,19,'#080808');
+    fillRR(xP,px+pw/2-22,py+7,44,14,8,'#0a0a0a');
+    if(scanning){
+      var vpX=px+7,vpY=py+22,vpW=pw-14,vpH=ph2-40;
+      fillRR(xP,vpX,vpY,vpW,vpH,14,'#0f1f2f');
+      var dpX=vpX+12,dpY=vpY+10,dpW=vpW-24,dpH=vpH-26;
+      fillRR(xP,dpX,dpY,dpW,dpH,5,'rgba(240,235,220,0.92)');
+      xP.fillStyle='rgba(120,110,100,0.45)';
+      [0,1,2,3].forEach(function(i){xP.fillRect(dpX+6,dpY+10+i*16,[46,56,36,50][i],3);});
+      var sf=(ph%50)/50;
+      var sly=dpY+dpH*ease(sf);
+      var slg=xP.createLinearGradient(dpX,sly,dpX+dpW,sly);
+      slg.addColorStop(0,'rgba(0,240,110,0)');slg.addColorStop(0.15,'rgba(0,255,140,0.9)');slg.addColorStop(0.85,'rgba(0,255,140,0.9)');slg.addColorStop(1,'rgba(0,240,110,0)');
+      xP.fillStyle=slg;xP.fillRect(dpX,sly-4,dpW,12);
+      xP.strokeStyle='#00ff88';xP.lineWidth=2.5;xP.lineCap='round';
+      [[dpX+3,dpY+3,16,16],[dpX+dpW-3,dpY+3,-16,16],[dpX+3,dpY+dpH-3,16,-16],[dpX+dpW-3,dpY+dpH-3,-16,-16]].forEach(function(b){xP.beginPath();xP.moveTo(b[0]+b[2],b[1]);xP.lineTo(b[0],b[1]);xP.lineTo(b[0],b[1]+b[3]);xP.stroke();});
+      xP.fillStyle='#00ff88';xP.font='bold 12px Nunito,sans-serif';xP.textAlign='center';xP.fillText('SKAN',vpX+vpW/2,vpY+vpH-6);
+    } else if(sending){
+      fillRR(xP,px+7,py+22,pw-14,ph2-40,14,'#0d2040');
+      fillRR(xP,px+16,py+32,pw-32,ph2-64,6,'rgba(240,235,225,0.93)');
+      xP.fillStyle='rgba(41,128,185,0.88)';xP.font='22px sans-serif';xP.textAlign='center';xP.fillText('📤',px+pw/2,py+ph2-26);
+      xP.fillStyle='#4ab4f0';xP.font='bold 11px Nunito,sans-serif';xP.fillText('GÖNDƏRİLİR',px+pw/2,py+ph2-12);
+    } else {
+      fillRR(xP,px+7,py+22,pw-14,ph2-40,14,'#0a2010');
+      xP.globalAlpha=arrProg;xP.strokeStyle='#2ecc71';xP.lineWidth=4;
+      xP.beginPath();xP.arc(px+pw/2,py+ph2/2-6,30,0,Math.PI*2);xP.stroke();
+      xP.lineWidth=4;xP.lineCap='round';xP.lineJoin='round';
+      xP.beginPath();xP.moveTo(px+pw/2-14,py+ph2/2-2);xP.lineTo(px+pw/2-4,py+ph2/2+10);xP.lineTo(px+pw/2+16,py+ph2/2-16);xP.stroke();
+      xP.globalAlpha=1;xP.fillStyle='#2ecc71';xP.font='bold 12px Nunito,sans-serif';xP.textAlign='center';xP.fillText('GÖNDƏRİLDİ!',px+pw/2,py+ph2-12);
+    }
+    if(!scanning){
+      var wsx=px+pw+6,wsy=py+ph2/2;
+      for(var a=0;a<3;a++){var at=(T*0.018-a*0.4+10)%1,ar=at*120,aa=(1-at)*0.7;
+        xP.strokeStyle='rgba(41,128,185,'+aa+')';xP.lineWidth=2.5-a*0.4;
+        xP.beginPath();xP.arc(wsx,wsy,ar,-Math.PI*0.55,Math.PI*0.55);xP.stroke();}
+      xP.fillStyle='rgba(41,128,185,0.65)';xP.font='bold 12px Nunito,sans-serif';xP.textAlign='center';xP.fillText('WiFi',wsx+50,wsy-26);
+    }
+    if(sending&&sendProg>0.05&&sendProg<0.95){
+      var pe=ease(sendProg),pksx=px+pw+14,pksy=py+ph2/2,pkdx=W-170,pkdy=150;
+      var pkx=pksx+(pkdx-pksx)*pe-22,pky=pksy+(pkdy-pksy)*pe-Math.sin(pe*Math.PI)*42-12;
+      xP.shadowColor='rgba(231,76,60,0.35)';xP.shadowBlur=10;xP.shadowOffsetY=3;
+      fillRR(xP,pkx,pky,46,26,8,'#e74c3c');noSh(xP);
+      xP.fillStyle='white';xP.font='bold 12px Nunito,sans-serif';xP.textAlign='center';xP.fillText('PDF',pkx+23,pky+18);
+    }
+    var lx=W-192,ly=90,lw=168,lh=116;
+    xP.shadowColor='rgba(0,0,0,0.2)';xP.shadowBlur=28;xP.shadowOffsetX=8;xP.shadowOffsetY=17;
+    fillRR(xP,lx,ly,lw,lh,10,vGrad(xP,lx,ly,lh,'#606060','#484848'));noSh(xP);
+    fillRR(xP,lx+7,ly+7,lw-14,lh-26,7,arrived?'#0a2840':'#06101e');
+    xP.fillStyle='rgba(0,0,0,0.04)';for(var sl2=ly+7;sl2<ly+lh-20;sl2+=5){xP.fillRect(lx+7,sl2,lw-14,3);}
+    if(arrived&&arrProg>0){
+      xP.globalAlpha=arrProg;fillRR(xP,lx+14,ly+12,lw-28,lh-36,5,'white');
+      xP.fillStyle='#c8c0b8';[0,1,2,3].forEach(function(i){xP.fillRect(lx+22,ly+20+i*14,[92,112,70,100][i],3);});
+      circ(xP,lx+lw-28,ly+lh-36,15,'#27ae60');
+      xP.strokeStyle='white';xP.lineWidth=3.5;xP.lineCap='round';
+      xP.beginPath();xP.moveTo(lx+lw-38,ly+lh-36);xP.lineTo(lx+lw-28,ly+lh-26);xP.lineTo(lx+lw-15,ly+lh-48);xP.stroke();
+      xP.globalAlpha=1;
+    } else if(!arrived){if(Math.floor(T/18)%2===0){xP.fillStyle='rgba(80,180,80,0.65)';xP.fillRect(lx+12,ly+14,11,18);}}
+    fillRR(xP,lx-3,ly+lh,lw+6,8,5,'#404040');fillRR(xP,lx-17,ly+lh+8,lw+34,12,7,vGrad(xP,lx,ly+lh+8,12,'#505050','#404040'));
+    var plbls=['❶ Telefonu kağızın üzünə tut — kamera oxuyur','❷ WiFi vasitəsilə laptopa göndərilir...','❸ Sənəd laptopda hazırdır! 🚀'];
+    xP.fillStyle='rgba(55,42,28,0.85)';xP.font='bold 17px Nunito,sans-serif';xP.textAlign='center';
+    xP.fillText(plbls[scanning?0:sending?1:2],W/2,H-10);
+  }
+
+  function scanLoop(){
+    if(!scanPaused) T++;
+    if(cS) drawScanner(T);
+    if(cP) drawPhone(T);
+    requestAnimationFrame(scanLoop);
+  }
+
+  function initScan(){
+    cS=document.getElementById('canvasScanner');
+    cP=document.getElementById('canvasPhone');
+    if(cS) xS=cS.getContext('2d');
+    if(cP) xP=cP.getContext('2d');
+    scanLoop();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initScan);
+  else initScan();
+})();
+
+// ─── WIFI CANVAS ─────────────────────────────────────────────────────────────
+(function(){
+  var cvs,ctx,t=0,paused=false;
+
+  window.toggleWifi=function(){
+    paused=!paused;
+    var b=document.getElementById('wifiPauseBtn');
+    if(b) b.textContent=paused?'▶ Davam et':'⏸ Dayandır';
+  };
+
+  function rr(x,y,w,h,r,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();}
+  function circ(cx,cy,r,col){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();}
+  function vg(x,y,h,c1,c2){var g=ctx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;}
+  function ease(t){return t<0.5?2*t*t:-1+(4-2*t)*t;}
+
+  function drawRouter(rx,ry){
+    var bg=vg(rx-54,ry,68,'#2c3e50','#1a252f');
+    rr(rx-54,ry,108,68,13,bg);
+    rr(rx-50,ry+4,100,21,7,'rgba(255,255,255,0.08)');
+    ctx.strokeStyle='#2c3e50';ctx.lineWidth=7;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(rx-26,ry);ctx.lineTo(rx-32,ry-40);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(rx+26,ry);ctx.lineTo(rx+32,ry-40);ctx.stroke();
+    circ(rx-32,ry-40,5,'#34495e');circ(rx+32,ry-40,5,'#34495e');
+    var lp=Math.floor(t/18)%3;
+    ['#e74c3c','#27ae60','#f39c12'].forEach(function(c,i){
+      circ(rx-20+i*20,ry+50,7,i===lp?c:'rgba(255,255,255,0.1)');
+      if(i===lp){ctx.strokeStyle=c;ctx.globalAlpha=0.38;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(rx-20+i*20,ry+50,11,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+    });
+    [0,1,2,3].forEach(function(i){rr(rx-40+i*20,ry+60,14,9,2,'rgba(0,0,0,0.32)');});
+    ctx.fillStyle='#34495e';ctx.font='bold 22px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Router',rx,ry+96);
+  }
+
+  function drawPC(dx,dy){
+    var mw=180,mh=130;
+    ctx.shadowColor='rgba(0,0,0,0.2)';ctx.shadowBlur=22;ctx.shadowOffsetX=6;ctx.shadowOffsetY=12;
+    rr(dx,dy,mw,mh,10,vg(dx,dy,mh,'#5a5a5a','#444'));
+    ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;ctx.shadowColor='transparent';
+    rr(dx+6,dy+6,mw-12,mh-22,7,'#0a1828');
+    ctx.fillStyle='rgba(41,128,185,0.2)';ctx.beginPath();ctx.roundRect(dx+6,dy+6,mw-12,mh-22,7);ctx.fill();
+    [14,22,30].forEach(function(ar,i){
+      var wt=(t*0.011+i*0.32)%1;
+      ctx.strokeStyle='rgba(255,255,255,'+(0.38+Math.sin(wt*Math.PI*2)*0.3)+')';ctx.lineWidth=2.5-i*0.4;
+      ctx.beginPath();ctx.arc(dx+mw/2,dy+mh/2-6,ar,Math.PI*1.22,Math.PI*1.78);ctx.stroke();
+    });
+    circ(dx+mw/2,dy+mh/2+18,4,'rgba(255,255,255,0.75)');
+    rr(dx+mw/2-14,dy+mh,28,9,4,'#404040');
+    rr(dx+mw/2-36,dy+mh+9,72,11,5,vg(dx,dy+mh+9,11,'#505050','#404040'));
+    [0,1,2].forEach(function(b){
+      var s=Math.floor(((t+0)*0.014)%1*3)+1;
+      ctx.fillStyle=b<s?'#27ae60':'rgba(0,0,0,0.12)';
+      ctx.fillRect(dx+mw+4+b*10,dy+(2-b)*5,8,(b+1)*7+4);
+    });
+    ctx.fillStyle='#444';ctx.font='bold 22px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Kompüter',dx+mw/2,dy+mh+36);
+  }
+
+  function drawPhoneW(dx,dy){
+    var pw=74,ph=124;
+    ctx.shadowColor='rgba(0,0,0,0.2)';ctx.shadowBlur=20;ctx.shadowOffsetX=5;ctx.shadowOffsetY=12;
+    rr(dx,dy,pw,ph,15,vg(dx,dy,ph,'#2a2a2a','#1a1a1a'));
+    ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;ctx.shadowColor='transparent';
+    rr(dx+4,dy+7,pw-8,ph-14,11,'#0a1828');
+    rr(dx+pw/2-14,dy+7,28,9,5,'#111');
+    [9,14,20].forEach(function(ar,i){
+      var wt=(t*0.011+i*0.36)%1;
+      ctx.strokeStyle='rgba(255,255,255,'+(0.32+Math.sin(wt*Math.PI*2)*0.28)+')';ctx.lineWidth=2.2-i*0.3;
+      ctx.beginPath();ctx.arc(dx+pw/2,dy+ph/2+5,ar,Math.PI*1.26,Math.PI*1.74);ctx.stroke();
+    });
+    circ(dx+pw/2,dy+ph/2+22,3.5,'rgba(255,255,255,0.75)');
+    [0,1,2].forEach(function(b){
+      var s=Math.floor(((t+80)*0.014)%1*3)+1;
+      ctx.fillStyle=b<s?'#27ae60':'rgba(0,0,0,0.12)';
+      ctx.fillRect(dx+pw+4+b*10,dy+(2-b)*5,8,(b+1)*7+4);
+    });
+    ctx.fillStyle='#444';ctx.font='bold 22px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText('Telefon',dx+pw/2,dy+ph+28);
+  }
+
+  function draw(){
+    if(!cvs) return;
+    var W=cvs.width,H=cvs.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle=vg(0,0,H,'#f0ebe0','#e8e0d0');ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='rgba(180,160,130,0.07)';ctx.lineWidth=1;
+    for(var gx=0;gx<W;gx+=50){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+
+    var rx=600,ry=120;
+
+    var pcRight=230,routerLeft=rx-54,routerRight=rx+54,phoneLeft=1050;
+    ctx.save();ctx.strokeStyle='#6a6060';ctx.lineWidth=5;ctx.lineCap='round';
+    ctx.setLineDash([14,9]);ctx.lineDashOffset=-(t*0.7)%46;
+    ctx.beginPath();ctx.moveTo(pcRight,154);ctx.bezierCurveTo(pcRight+80,154,routerLeft-80,ry+34,routerLeft,ry+34);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(routerRight,ry+34);ctx.bezierCurveTo(routerRight+80,ry+34,phoneLeft-80,154,phoneLeft,154);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+
+    for(var w=0;w<4;w++){
+      var wp=((t*0.009)-w*0.28+4)%1,wr=wp*260,wa=(1-wp)*0.65;
+      if(wa>0.01){
+        ctx.strokeStyle='rgba(41,128,185,'+wa+')';ctx.lineWidth=4-w*0.7;
+        ctx.beginPath();ctx.arc(rx,ry+34,wr,0,Math.PI*2);ctx.stroke();
+      }
+    }
+
+    drawPC(50,94);
+    drawRouter(rx,ry);
+    drawPhoneW(1050,100);
+
+    var pkDefs=[
+      {delay:0,   col:'#e74c3c', lbl:'01', dir:'L'},
+      {delay:80,  col:'#27ae60', lbl:'10', dir:'R'},
+      {delay:160, col:'#8e44ad', lbl:'11', dir:'L'},
+      {delay:240, col:'#e67e22', lbl:'00', dir:'R'},
+    ];
+    pkDefs.forEach(function(pk){
+      var pkt=((t-pk.delay)%320)/320;if(pkt<0)pkt+=1;
+      if(pkt>0.02&&pkt<0.98){
+        var e2=ease(pkt);
+        var sx2,sy2,ex,ey;
+        if(pk.dir==='L'){sx2=rx;sy2=ry+34;ex=230;ey=154;}
+        else{sx2=rx;sy2=ry+34;ex=1050;ey=154;}
+        var pkx=sx2+(ex-sx2)*e2-20,pky=sy2+(ey-sy2)*e2-Math.sin(pkt*Math.PI)*55-12;
+        var pa=pkt<0.1?pkt/0.1:pkt>0.85?(1-pkt)/0.15:1;
+        ctx.globalAlpha=pa;
+        ctx.fillStyle='rgba(0,0,0,0.12)';ctx.beginPath();ctx.ellipse(pkx+20,pky+28,14,4,0,0,Math.PI*2);ctx.fill();
+        rr(pkx,pky,40,26,7,pk.col);
+        ctx.fillStyle='white';ctx.font='bold 16px Nunito,sans-serif';ctx.textAlign='center';ctx.fillText(pk.lbl,pkx+20,pky+18);
+        ctx.globalAlpha=1;
+      }
+    });
+
+    ctx.fillStyle='rgba(55,42,28,0.75)';ctx.font='bold 22px Nunito,sans-serif';ctx.textAlign='center';
+    ctx.fillText('Məlumat Kompüterdən/Telefondan → Router → Radio Dalğaları → Hər cihaza çatır',W/2,H-12);
+  }
+
+  function loop(){if(!paused) t++;draw();requestAnimationFrame(loop);}
+  function init(){cvs=document.getElementById('canvasWifi');if(cvs){ctx=cvs.getContext('2d');loop();}}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+</script>
+</body>
+</html>
